@@ -6,12 +6,22 @@ and SQL database
 """
 import sys
 from flask import Flask
+from flask_talisman import Talisman
 from service import config
 from service.common import log_handlers
 
 # Create Flask application
 app = Flask(__name__)
 app.config.from_object(config)
+
+# Apply HTTP security headers
+talisman = Talisman(
+    app,
+    content_security_policy={
+        "default-src": "'self'",
+        "object-src": "'none'",
+    },
+)
 
 # Import the routes After the Flask app is created
 # pylint: disable=wrong-import-position, cyclic-import, wrong-import-order
