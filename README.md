@@ -1,4 +1,8 @@
-# DevOps Capstone Template
+# devops-capstone-project
+
+## Project description
+
+This IBM DevOps Capstone Project develops a RESTful customer accounts microservice for an e-commerce platform using Python, Flask, and PostgreSQL. The project extends the existing account creation endpoint with read, update, delete, and list operations using test-driven development, targeting 95% code coverage. It also includes agile sprint planning, Docker containerization, and Kubernetes deployment.
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Python 3.9](https://img.shields.io/badge/Python-3.9-green.svg)](https://shields.io/)
