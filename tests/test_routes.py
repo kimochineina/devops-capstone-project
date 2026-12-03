@@ -208,3 +208,42 @@ class TestAccountService(TestCase):
             response.status_code, status.HTTP_204_NO_CONTENT
         )
 
+
+    def test_method_not_allowed(self):
+        """It should reject an unsupported HTTP method"""
+        response = self.client.patch(BASE_URL)
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED
+        )
+
+    def test_list_empty_accounts(self):
+        """It should return an empty list when no accounts exist"""
+        response = self.client.get(BASE_URL)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.get_json(), [])
+
+    def test_update_bad_request(self):
+        """It should reject incomplete Account data"""
+        account = self._create_accounts(1)[0]
+        response = self.client.put(
+            f"{BASE_URL}/{account.id}",
+            json={"name": "Incomplete Account"}
+        )
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST
+        )
+
+    def test_update_unsupported_media_type(self):
+        """It should reject an unsupported update media type"""
+        account = self._create_accounts(1)[0]
+        response = self.client.put(
+            f"{BASE_URL}/{account.id}",
+            data="Invalid data",
+            content_type="text/plain"
+        )
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE
+        )
