@@ -1,5 +1,7 @@
 # devops-capstone-project
 
+![Build Status](https://github.com/kimochineina/devops-capstone-project/actions/workflows/ci-build.yaml/badge.svg)
+
 ## Project description
 
 This IBM DevOps Capstone Project develops a RESTful customer accounts microservice for an e-commerce platform using Python, Flask, and PostgreSQL. The project extends the existing account creation endpoint with read, update, delete, and list operations using test-driven development, targeting 95% code coverage. It also includes agile sprint planning, Docker containerization, and Kubernetes deployment.
