@@ -50,3 +50,59 @@ spec:
           rm -rf "${WORKSPACE_SOURCE_PATH}"/..?*
         fi
 
+
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: nose
+spec:
+  description: Run unit tests and enforce minimum coverage.
+  workspaces:
+    - name: source
+  steps:
+    - name: nosetests
+      image: python:3.9-slim
+      workingDir: $(workspaces.source.path)
+      env:
+        - name: DATABASE_HOST
+          value: postgresql-test
+        - name: DATABASE_NAME
+          valueFrom:
+            secretKeyRef:
+              name: postgresql-test
+              key: database-name
+        - name: DATABASE_USER
+          valueFrom:
+            secretKeyRef:
+              name: postgresql-test
+              key: database-user
+        - name: DATABASE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: postgresql-test
+              key: database-password
+      script: |
+        #!/bin/sh
+        set -eu
+        export HOME=/tmp/python
+        export PATH=$HOME/.local/bin:$PATH
+        mkdir -p "$HOME"
+
+        python -m pip install --user -r requirements.txt
+
+        export DATABASE_URI=$(python -c '
+        import os
+        from urllib.parse import quote
+        print("postgresql://{}:{}@{}:5432/{}".format(
+            quote(os.environ["DATABASE_USER"], safe=""),
+            quote(os.environ["DATABASE_PASSWORD"], safe=""),
+            os.environ["DATABASE_HOST"],
+            quote(os.environ["DATABASE_NAME"], safe="")
+        ))
+        ')
+
+        nosetests -v --with-spec --spec-color \
+            --with-coverage --cover-package=service
+
+        coverage report -m --precision=2 --fail-under=95

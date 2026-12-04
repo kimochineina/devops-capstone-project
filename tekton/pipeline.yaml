@@ -11,6 +11,7 @@ metadata:
 spec:
   workspaces:
     - name: pipeline-workspace
+    - name: registry-auth
   params:
     - name: repo-url
     - name: branch
@@ -36,3 +37,76 @@ spec:
         value: $(params.branch)
       runAfter:
         - init
+
+    - name: lint
+      workspaces:
+        - name: source
+          workspace: pipeline-workspace
+      taskRef:
+        name: flake8
+      params:
+        - name: image
+          value: python:3.9-slim
+        - name: path
+          value: service
+        - name: requirements_file
+          value: requirements.txt
+        - name: args
+          value:
+            - "--count"
+            - "--max-complexity=10"
+            - "--max-line-length=127"
+            - "--show-source"
+            - "--statistics"
+      runAfter:
+        - clone
+
+    - name: test
+      workspaces:
+        - name: source
+          workspace: pipeline-workspace
+      taskRef:
+        name: nose
+      runAfter:
+        - lint
+
+    - name: build
+      workspaces:
+        - name: source
+          workspace: pipeline-workspace
+        - name: dockerconfig
+          workspace: registry-auth
+      taskRef:
+        name: buildah
+        kind: ClusterTask
+      params:
+        - name: IMAGE
+          value: us.icr.io/sn-labs-kimochineina/accounts:1
+        - name: DOCKERFILE
+          value: ./Dockerfile
+        - name: CONTEXT
+          value: .
+        - name: TLSVERIFY
+          value: "true"
+      runAfter:
+        - test
+
+    - name: deploy
+      workspaces:
+        - name: manifest-dir
+          workspace: pipeline-workspace
+      taskRef:
+        name: openshift-client
+        kind: ClusterTask
+      params:
+        - name: SCRIPT
+          value: |
+            set -eu
+            cd $(workspaces.manifest-dir.path)
+            oc apply -f deploy/deployment.yaml
+            oc apply -f deploy/service.yaml
+            oc set image deployment/accounts accounts=us.icr.io/sn-labs-kimochineina/accounts@$(tasks.build.results.IMAGE_DIGEST)
+            oc rollout status deployment/accounts --timeout=300s
+            oc get all -l app=accounts
+      runAfter:
+        - build
