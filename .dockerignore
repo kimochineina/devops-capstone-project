@@ -1,0 +1,12 @@
+.git
+.github
+.env
+.env.*
+venv
+.venv
+__pycache__
+*.pyc
+.coverage
+htmlcov
+*.bundle
+*.tar.gz
